@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GProcess - Registro de Visita Técnica</title>
+    
+    <link rel="icon" type="image/png" href="logo.JPG">
+    
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet" type="text/css" href="https://npmcdn.com/flatpickr/dist/themes/material_blue.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://npmcdn.com/flatpickr/dist/l10n/pt.js"></script>
+    
+    <style>
+    *{ 
+        box-sizing: border-box; 
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+    }
+
+    body { 
+        background: #286dbd; 
+        display: flex; 
+        justify-content: center; 
+        align-items: center; 
+        min-height: 100vh; 
+        margin: 0; 
+        padding: 20px; 
+    }
+
+    h1 {
+        display: flex; 
+        flex-direction: column; 
+        justify-content: center; 
+        align-items: center; 
+        width: 100%;           
+        margin: 0; 
+        padding: 2px 0;
+        color: #333;       
+        font-size: 22px;       
+        background-color: transparent; 
+        text-align: center;
+    }
+
+    h1 img {
+        display: block;         
+        width: 200px;
+        height: auto;       
+        margin-bottom: 5px;
+        border: none;
+        mix-blend-mode: multiply; 
+    }
+
+    .container { 
+        background-color: #ffffff; 
+        padding: 30px; 
+        border-radius: 10px; 
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1); 
+        width: 100%; 
+        max-width: 500px; 
+    }
+    
+    h2 { text-align: center; color: #333; margin-bottom: 20px; }
+    .form-group { margin-bottom: 15px; }
+    
+    .linha-dupla { display: flex; gap: 10px; flex-wrap: wrap; }
+    .linha-dupla .form-group { flex: 1; min-width: 120px; }
+    
+    label { display: block; margin-bottom: 5px; font-weight: bold; color: #555; font-size: 14px; }
+    
+    input[type="text"], input[type="date"], textarea, .flatpickr-input { 
+        width: 100%; 
+        padding: 10px; 
+        border: 1px solid #ccc; 
+        border-radius: 5px; 
+        font-size: 16px; 
+        background-color: white;
+    }
+    
+    textarea { resize: none; }
+
+    button { 
+        width: 100%; padding: 12px; background-color: #007bff; color: white; 
+        border: none; border-radius: 5px; font-size: 16px; cursor: pointer; 
+        font-weight: bold; transition: background 0.3s; margin-top: 10px; 
+    }
+    
+    button:hover { background-color: #0056b3; }
+    button:disabled { background-color: #cccccc; cursor: not-allowed; }
+    .btn-limpar { background-color: #dc3545; padding: 8px; margin-top: 0; margin-bottom: 15px;}
+
+    #mensagem { margin-top: 15px; text-align: center; font-weight: bold; padding: 10px; border-radius: 5px; display: none; }
+    .sucesso { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    .erro { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+
+    .container-busca { position: relative; }
+    .lista-suspensa { 
+        position: absolute; width: 100%; max-height: 200px; overflow-y: auto; 
+        background: #fff; border: 1px solid #ccc; border-radius: 5px; 
+        list-style: none; padding: 0; margin: 2px 0 0 0; display: none; z-index: 1000; 
+    }
+    
+    .lista-suspensa li { padding: 10px; cursor: pointer; border-bottom: 1px solid #eee; }
+    .lista-suspensa li:hover { background-color: #f0f8ff; }
+
+    .canvas-container { border: 1px solid #ccc; border-radius: 5px; background: #f9f9f9; margin-bottom: 5px; }
+    canvas { display: block; width: 100%; cursor: crosshair; touch-action: none; height: 200px; }
+
+    #loadingOverlay {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(0, 0, 0, 0.7); display: none; flex-direction: column;
+        justify-content: center; align-items: center; z-index: 9999; color: white;
+    }
+
+    .spinner {
+        border: 6px solid #f3f3f3; border-top: 6px solid #007bff;
+        border-radius: 50%; width: 50px; height: 50px; animation: girar 1s linear infinite;
+    }
+
+    .radio-group { display: flex; gap: 20px; padding: 10px 0; }
+    .radio-group label { display: flex; align-items: center; gap: 8px; font-weight: normal; cursor: pointer; }
+    input[type="radio"] { width: 20px; height: 20px; cursor: pointer; }
+
+    .box-equipamento {
+        background-color: #fcfcfc; padding: 12px; border-radius: 8px;
+        border: 1px dashed #286dbd; margin-top: 5px; margin-bottom: 10px;
+    }
+    .box-equipamento label { margin-top: 8px; font-size: 12px; color: #444; }
+    .box-equipamento input { margin-bottom: 5px; padding: 8px !important; font-size: 14px !important; }
+
+    @media (max-width: 480px) { .linha-dupla { flex-direction: column; } }
+    @keyframes girar { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+</style>
+
+</head>
+<body>
+
+    <div id="loadingOverlay">
+        <div class="spinner"></div>
+        <div style="margin-top:15px">Processando...</div>
+    </div>
+
+    <div class="container">
+        <h1>
+            <img src="logo.png" alt="GProcess Logo">
+            Registro de Visita Técnica
+        </h1>
+    
+        <form id="osForm">
+            <div class="form-group container-busca">
+                <label for="loja">Loja:</label>
+                <input type="text" id="loja" required autocomplete="off" onfocus="mostrarLista()" oninput="filtrarLista()">
+                <ul id="listaLojasCustom" class="lista-suspensa"></ul>
+            </div>
+
+            <div class="linha-dupla">
+                <div class="form-group">
+                    <label for="tecnico">Técnico:</label>
+                    <input type="text" id="tecnico" list="listaTecnicos" required autocomplete="off">
+                    <datalist id="listaTecnicos">
+                        <option value="Carlos Cesar"></option>
+                        <option value="Everton"></option>
+                        <option value="Ludier"></option>
+                        <option value="Saulo"></option>
+                        <option value="Sandro"></option>
+                        <option value="Marcos"></option>
+                        <option value="Wesley"></option>
+                        <option value="Alexandre"></option>
+                    </datalist>
+                </div>
+                <div class="form-group">
+                    <label for="chamado">Chamado / OS:</label>
+                    <input type="text" id="chamado" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="gerente">Nome do Gerente/Responsável:</label>
+                <input type="text" id="gerente" required placeholder="Quem acompanhou?">    
+            </div>
+
+            <div class="linha-dupla">
+                <div class="form-group">
+                    <label for="dataVisita">Data:</label>
+                    <input type="date" id="dataVisita" required>
+                </div>
+                <div class="form-group">
+                    <label for="horaEntrada">Hora Entrada:</label>
+                    <input type="text" id="horaEntrada" placeholder="00:00" required readonly>
+                </div>
+                <div class="form-group">
+                    <label for="horaSaida">Hora Saída:</label>
+                    <input type="text" id="horaSaida" placeholder="00:00" required readonly>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="descricao">Descrição do Chamado (Resumo):</label>
+                <input type="text" id="descricao" required placeholder="Ex: Totem 3 sem imagem">
+            </div>
+
+            <div class="form-group">
+                <label for="ocorrido">Relatório (Detalhes):</label>
+                <textarea id="ocorrido" rows="4" required placeholder="Descreva os detalhes do atendimento..."></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label>Houve atendimento Proativo?</label>
+                <div class="radio-group">
+                    <label><input type="radio" name="proativo_radio" value="Não" checked onclick="toggleSecao('maisItensBox', 'Não')"> Não</label>
+                    <label><input type="radio" name="proativo_radio" value="Sim" onclick="toggleSecao('maisItensBox', 'Sim')"> Sim</label>
+                </div>
+            </div>
+
+            <div id="maisItensBox" style="display: none;" class="form-group">
+                <label for="proativo_texto">Descreva os itens adicionais:</label>
+                <textarea id="proativo_texto" rows="3" placeholder="Liste os serviços..."></textarea>
+            </div>
+
+            <div class="linha-dupla">
+                <div class="form-group" style="flex: 1;">
+                    <label>Equipamento Retirado?</label>
+                    <div class="radio-group">
+                        <label><input type="radio" name="retirado_radio" value="Não" checked onclick="toggleSecao('boxRetirado', 'Não')"> Não</label>
+                        <label><input type="radio" name="retirado_radio" value="Sim" onclick="toggleSecao('boxRetirado', 'Sim')"> Sim</label>
+                    </div>
+                    <div id="boxRetirado" class="box-equipamento" style="display: none;">
+                        <label>Tipo:</label>
+                        <input type="text" id="ret_tipo" placeholder="Ex: Impressora">
+                        <label>Marca/Modelo:</label>
+                        <input type="text" id="ret_modelo" placeholder="Ex: Bematech 4200">
+                        <label>Série (NS):</label>
+                        <input type="text" id="ret_ns">
+                        <label>Patrimônio:</label>
+                        <input type="text" id="ret_patrimonio">
+                    </div>
+                </div>
+
+                <div class="form-group" style="flex: 1;">
+                    <label>Equipamento Entregue?</label>
+                    <div class="radio-group">
+                        <label><input type="radio" name="entregue_radio" value="Não" checked onclick="toggleSecao('boxEntregue', 'Não')"> Não</label>
+                        <label><input type="radio" name="entregue_radio" value="Sim" onclick="toggleSecao('boxEntregue', 'Sim')"> Sim</label>
+                    </div>
+                    <div id="boxEntregue" class="box-equipamento" style="display: none;">
+                        <label>Tipo:</label>
+                        <input type="text" id="ent_tipo" placeholder="Ex: Impressora">
+                        <label>Marca/Modelo:</label>
+                        <input type="text" id="ent_modelo" placeholder="Ex: Bematech 4200">
+                        <label>Série (NS):</label>
+                        <input type="text" id="ent_ns">
+                        <label>Patrimônio:</label>
+                        <input type="text" id="ent_patrimonio">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Assinatura do Gerente (Desenhe abaixo):</label>
+                <div class="canvas-container">
+                    <canvas id="assinaturaPad" width="500" height="200"></canvas>
+                </div>
+                <button type="button" class="btn-limpar" onclick="limparAssinatura()">Limpar Assinatura</button>
+            </div>
+
+            <button type="submit" id="btnSubmit">Salvar e Gerar PDF</button>
+        </form>
+        <div id="mensagem"></div>
+    </div>
+
+<script>
+    // FUNÇÃO PARA MOSTRAR/OCULTAR SEÇÕES (CORRIGIDA)
+    function toggleSecao(idBox, valor) {
+        const elemento = document.getElementById(idBox);
+        if (elemento) {
+            elemento.style.display = (valor === "Sim") ? "block" : "none";
+        }
+    }
+
+    function formatarParaPDF(texto, larguraMax) {
+        if (!texto) return "";
+        const regex = new RegExp(`(.{1,${larguraMax}})`, 'g');
+        return texto.match(regex).join('\n');
+    }
+
+    const configRelogio = {
+        enableTime: true, noCalendar: true, dateFormat: "H:i", time_24hr: true,
+        locale: "pt", disableMobile: "true", position: "below", static: true, minuteIncrement: 1
+    };
+    flatpickr("#horaEntrada", configRelogio);
+    flatpickr("#horaSaida", configRelogio);
+
+    window.addEventListener('DOMContentLoaded', () => {
+        const agora = new Date();
+        const ano = agora.getFullYear();
+        const mes = String(agora.getMonth() + 1).padStart(2, '0');
+        const dia = String(agora.getDate()).padStart(2, '0');
+        document.getElementById('dataVisita').value = `${ano}-${mes}-${dia}`;
+        const horas = String(agora.getHours()).padStart(2, '0');
+        const minutos = String(agora.getMinutes()).padStart(2, '0');
+        document.getElementById('horaSaida').value = `${horas}:${minutos}`;
+    });
+
+    const todasAsLojas = ["LARGO TREZE", "POLO SHOPPING", "PRAÇA DA MOÇA", "SHOPPING LIGHT", "MOOCA", "JK IGUATEMI", "THE SQUARE", "SÃO BERNARDO DO CAMPO", "LIMEIRA", "ITU", "GOLDEN SQUARE", "BONSUCESSO", "JARAGUÁ", "TAUBATÉ", "ITAQUERA", "SHOPPING MAIA", "TAUBATÉ DRIVE", "LIBERDADE", "INTERNACIONAL", "BRAGANÇA PAULISTA", "25 DE MARÇO", "SÃO CAETANO DO SUL", "CONSELHEIRO", "SÃO MIGUEL DRIVE", "ANDORINHA", "JOÃO DIAS DRIVE", "ATIBAIA DRIVE", "DIADEMA DRIVE", "PEDROSO DE MORAIS", "ITAQUERA NOVA EXTENSÃO", "JOSÉ MARIA WHITAKER", "CERRO CORÁ", "AUGUSTA", "ANGÉLICA", "INTERNACIONAL 2", "TABOÃO DRIVE", "CENTRAL PARK"];
+    const inputLoja = document.getElementById('loja');
+    const listaHtml = document.getElementById('listaLojasCustom');
+
+    function renderizarLista(itens) { 
+        listaHtml.innerHTML = ''; 
+        if (itens.length > 0) { 
+            itens.forEach(loja => { 
+                let li = document.createElement('li'); li.textContent = loja; 
+                li.onclick = () => selecionarLoja(loja); listaHtml.appendChild(li); 
+            }); 
+            listaHtml.style.display = 'block'; 
+        } else { listaHtml.style.display = 'none'; } 
+    }
+    function mostrarLista() { renderizarLista(todasAsLojas); }
+    function removerAcentos(texto) { return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+    function filtrarLista() { 
+        const textoDigitado = removerAcentos(inputLoja.value.toUpperCase()); 
+        const lojasFiltradas = todasAsLojas.filter(loja => removerAcentos(loja.toUpperCase()).includes(textoDigitado)); 
+        renderizarLista(lojasFiltradas); 
+    }
+    function selecionarLoja(loja) { inputLoja.value = loja; listaHtml.style.display = 'none'; }
+    document.addEventListener('click', (e) => { if (!inputLoja.contains(e.target) && !listaHtml.contains(e.target)) listaHtml.style.display = 'none'; });
+
+    const canvas = document.getElementById('assinaturaPad');
+    const ctx = canvas.getContext('2d');
+    let desenhando = false;
+
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+
+    function limparAssinatura() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function obterPosicao(evento) {
+        const rect = canvas.getBoundingClientRect();
+        let clientX, clientY;
+        if (evento.touches && evento.touches.length > 0) {
+            clientX = evento.touches[0].clientX;
+            clientY = evento.touches[0].clientY;
+        } else {
+            clientX = evento.clientX;
+            clientY = evento.clientY;
+        }
+        return {
+            x: (clientX - rect.left) * (canvas.width / rect.width),
+            y: (clientY - rect.top) * (canvas.height / rect.height)
+        };
+    }
+
+    function iniciarDesenho(e) {
+        desenhando = true;
+        const pos = obterPosicao(e);
+        ctx.beginPath();
+        ctx.moveTo(pos.x, pos.y);
+        if (e.cancelable) e.preventDefault();
+    }
+    function desenhar(e) {
+        if (!desenhando) return;
+        const pos = obterPosicao(e);
+        ctx.lineTo(pos.x, pos.y);
+        ctx.stroke();
+        if (e.cancelable) e.preventDefault();
+    }
+    function pararDesenho() { desenhando = false; }
+
+    canvas.addEventListener('mousedown', iniciarDesenho);
+    canvas.addEventListener('mousemove', desenhar);
+    canvas.addEventListener('mouseup', pararDesenho);
+    canvas.addEventListener('mouseout', pararDesenho);
+    canvas.addEventListener('touchstart', iniciarDesenho, { passive: false });
+    canvas.addEventListener('touchmove', desenhar, { passive: false });
+    canvas.addEventListener('touchend', pararDesenho);
+
+    const assinaturasTecnicos = { 
+        "Carlos Cesar": "assinaturas/assinatura_carlos.png",
+        "Everton": "assinaturas/assinatura_everton.png", 
+        "Ludier": "assinaturas/assinatura_ludier.png", 
+        "Saulo": "assinaturas/assinatura_saulo.png", 
+        "Sandro": "assinaturas/assinatura_sandro.png", 
+        "Wesley": "assinaturas/assinatura_wesley.png", 
+        "Marcos": "assinaturas/assinatura_marcos.png" 
+    };
+
+    async function preencherEBaixarPDF(dados) {
+        try {
+            const urlModeloPdf = 'modelo_os.pdf'; 
+            const existingPdfBytes = await fetch(urlModeloPdf).then(res => res.arrayBuffer());
+            const pdfDoc = await PDFLib.PDFDocument.load(existingPdfBytes);
+            const form = pdfDoc.getForm();
+            
+            try { form.getTextField('text_1zfon').setText(dados.loja); } catch(e){}
+            try { form.getTextField('text_2jmqm').setText(dados.tecnico); } catch(e){}
+            try { form.getTextField('text_3ebd').setText(dados.gerente); } catch(e){}
+            try { form.getTextField('text_4odgv').setText(dados.chamado); } catch(e){}
+            try { form.getTextField('text_5yamd').setText(dados.dataVisita); } catch(e){}
+            try { form.getTextField('text_6cten').setText(dados.horaEntrada); } catch(e){}
+            try { form.getTextField('text_7vmmv').setText(dados.horaSaida); } catch(e){}
+            try { form.getTextField('text_8sykh').setText(dados.descricao); } catch(e){}
+            try { const textoQuebrado = formatarParaPDF(dados.ocorrido, 126); form.getTextField('textarea_12znel').setText(textoQuebrado); } catch(e){}
+            
+            if(dados.maisItens === "Sim") {
+                try { const proativoQuebrado = formatarParaPDF(dados.outrosDetalhes, 126); form.getTextField('proativo').setText(proativoQuebrado); } catch(e){}
+            }
+            if(dados.retirou === "Sim") {
+                try { form.getTextField('ret_tipo').setText(dados.ret_tipo); } catch(e){}
+                try { form.getTextField('ret_marca').setText(dados.ret_modelo); } catch(e){} 
+                try { form.getTextField('ret_ns').setText(dados.ret_ns); } catch(e){}
+                try { form.getTextField('ret_patrimonio').setText(dados.ret_patrimonio); } catch(e){}
+            }
+            if(dados.entregou === "Sim") {
+                try { form.getTextField('ent_tipo').setText(dados.ent_tipo); } catch(e){}
+                try { form.getTextField('ent_marca').setText(dados.ent_modelo); } catch(e){}
+                try { form.getTextField('ent_ns').setText(dados.ent_ns); } catch(e){}
+                try { form.getTextField('ent_patrimonio').setText(dados.ent_patrimonio); } catch(e){}
+            }
+
+            const primeiraPagina = pdfDoc.getPages()[0];
+            const assinaturaGerenteBytes = await fetch(canvas.toDataURL('image/png')).then(res => res.arrayBuffer());
+            primeiraPagina.drawImage(await pdfDoc.embedPng(assinaturaGerenteBytes), { x: 60, y: 60, width: 180, height: 60 });
+            
+            const imgTecnicoURL = assinaturasTecnicos[dados.tecnico];
+            if (imgTecnicoURL) {
+                try {
+                    const response = await fetch(imgTecnicoURL);
+                    const imgTecnicoBytes = await response.arrayBuffer();
+                    primeiraPagina.drawImage(await pdfDoc.embedPng(imgTecnicoBytes), { x: 350, y: 50, width: 150, height: 50 });
+                } catch(e) {}
+            }
+
+            form.flatten();
+            const pdfBytes = await pdfDoc.save();
+            const blob = new Blob([pdfBytes], { type: "application/pdf" });
+            const fileName = `OS_${dados.chamado}_${dados.loja}.pdf`;
+
+            const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.platform) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+            if (isSafari || isIOS) {
+                const reader = new FileReader();
+                reader.onloadend = function() {
+                    const base64data = reader.result;
+                    const novaAba = window.open();
+                    if (novaAba) {
+                        novaAba.document.write(`<iframe width='100%' height='100%' src='${base64data}'></iframe>`);
+                    } else {
+                        alert("Pop-up bloqueado! Por favor, autorize pop-ups.");
+                    }
+                };
+                reader.readAsDataURL(blob);
+            } else {
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = fileName;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+
+        } catch (erro) { console.error(erro); }
+    }
+
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbytyrtL9CLahWDXKw7D0cUBOO21Oou4YRM3HoH831XWfudVrsDtYp1HxCiOKaLv45d3/exec'; 
+
+    document.getElementById('osForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const dataInput = document.getElementById('dataVisita').value;
+        const [ano, mes, dia] = dataInput.split('-');
+        const dataFormatada = `${dia}/${mes}/${ano}`;
+
+        const dados = {
+            loja: document.getElementById('loja').value,
+            tecnico: document.getElementById('tecnico').value,
+            chamado: document.getElementById('chamado').value,
+            gerente: document.getElementById('gerente').value,
+            dataVisita: dataFormatada,
+            dataAbertura: dataFormatada,
+            horaEntrada: document.getElementById('horaEntrada').value,
+            horaSaida: document.getElementById('horaSaida').value,
+            descricao: document.getElementById('descricao').value,
+            ocorrido: document.getElementById('ocorrido').value,
+            maisItens: document.querySelector('input[name="proativo_radio"]:checked').value,
+            outrosDetalhes: document.getElementById('proativo_texto').value, 
+            retirou: document.querySelector('input[name="retirado_radio"]:checked').value,
+            ret_tipo: document.getElementById('ret_tipo').value,
+            ret_modelo: document.getElementById('ret_modelo').value,
+            ret_ns: document.getElementById('ret_ns').value,
+            ret_patrimonio: document.getElementById('ret_patrimonio').value,
+            entregou: document.querySelector('input[name="entregue_radio"]:checked').value,
+            ent_tipo: document.getElementById('ent_tipo').value,
+            ent_modelo: document.getElementById('ent_modelo').value,
+            ent_ns: document.getElementById('ent_ns').value,
+            ent_patrimonio: document.getElementById('ent_patrimonio').value,
+            tipo_envio: "fechamento_visita"
+        };
+        
+        document.getElementById('loadingOverlay').style.display = 'flex';
+        await preencherEBaixarPDF(dados);
+
+        fetch(SCRIPT_URL, { 
+            method: 'POST', 
+            mode: 'no-cors', 
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(dados) 
+        })
+        .then(() => {
+            document.getElementById('mensagem').innerText = 'Salvo com sucesso! Chamado concluído.';
+            document.getElementById('mensagem').className = 'sucesso';
+            document.getElementById('mensagem').style.display = 'block';
+            document.getElementById('osForm').reset();
+            limparAssinatura(); 
+            const agora = new Date();
+            document.getElementById('dataVisita').value = agora.toISOString().split('T')[0];
+        })
+        .finally(() => { 
+            document.getElementById('loadingOverlay').style.display = 'none';
+            setTimeout(() => { document.getElementById('mensagem').style.display = 'none'; }, 5000);
+        });
+    });
+</script>
+</body>
+</html>
